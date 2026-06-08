@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CocoScan — Coconut Health Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,500;0,700;1,300&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --earth:   #1a1a12;
+  --soil:    #2a2a1a;
+  --bark:    #3d3d28;
+  --moss:    #4a5e2a;
+  --leaf:    #6b8f35;
+  --lime:    #a8c84a;
+  --canopy:  #c8e060;
+  --sand:    #e8e0c8;
+  --cream:   #f5f0e0;
+  --healthy: #7ab648;
+  --stressed:#e8a020;
+  --dead:    #c83030;
+  --unknown: #708080;
+  --accent:  #c8e060;
+  --glow:    rgba(168,200,74,0.15);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--earth);
+  color:var(--sand);
+  font-family:'Instrument Sans',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── NOISE TEXTURE OVERLAY ── */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:0.6;
+}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 40px;
+  background:rgba(26,26,18,0.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(168,200,74,0.12);
+}
+.nav-logo{
+  font-family:'Fraunces',serif;
+  font-size:22px;font-weight:700;
+  color:var(--canopy);
+  letter-spacing:-0.5px;
+}
+.nav-logo span{color:var(--sand);font-weight:300;font-style:italic}
+.nav-links{display:flex;gap:32px;align-items:center}
+.nav-links a{
+  color:var(--sand);opacity:0.6;
+  text-decoration:none;font-size:13px;font-weight:500;
+  letter-spacing:0.5px;text-transform:uppercase;
+  transition:opacity 0.2s,color 0.2s;cursor:pointer;
+}
+.nav-links a:hover,.nav-links a.active{opacity:1;color:var(--canopy)}
+.conn-badge{
+  display:flex;align-items:center;gap:7px;
+  padding:6px 14px;border-radius:20px;
+  font-size:11px;font-weight:600;letter-spacing:0.5px;
+  font-family:'DM Mono',monospace;
+  background:rgba(200,60,48,0.15);
+  border:1px solid rgba(200,60,48,0.3);
+  color:#f08080;transition:all 0.3s;
+}
+.conn-badge.connected{
+  background:rgba(122,182,72,0.15);
+  border-color:rgba(122,182,72,0.35);
+  color:var(--healthy);
+}
+.conn-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:#f08080;transition:background 0.3s;
+}
+.conn-badge.connected .conn-dot{
+  background:var(--healthy);
+  box-shadow:0 0 6px var(--healthy);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+/* ── SECTIONS ── */
+.section{
+  display:none;min-height:100vh;padding-top:80px;
+  position:relative;z-index:1;
+}
+.section.active{display:block}
+
+/* ══════════════════════════════
+   SECTION 1 — CONNECT
+══════════════════════════════ */
+#sec-connect{
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  min-height:100vh;padding:80px 40px 40px;
+  text-align:center;
+}
+#sec-connect.active{display:flex}
+.hero-eyebrow{
+  font-family:'DM Mono',monospace;
+  font-size:11px;letter-spacing:3px;text-transform:uppercase;
+  color:var(--lime);opacity:0.8;margin-bottom:24px;
+}
+.hero-title{
+  font-family:'Fraunces',serif;
+  font-size:clamp(48px,7vw,84px);
+  font-weight:300;line-height:1.05;
+  color:var(--cream);margin-bottom:12px;
+}
+.hero-title em{
+  font-style:italic;color:var(--canopy);
+  font-weight:300;
+}
+.hero-sub{
+  font-size:16px;color:var(--sand);opacity:0.6;
+  max-width:480px;line-height:1.6;margin-bottom:56px;
+}
+.connect-card{
+  background:var(--soil);
+  border:1px solid rgba(168,200,74,0.15);
+  border-radius:20px;padding:40px;
+  width:100%;max-width:520px;
+  box-shadow:0 40px 80px rgba(0,0,0,0.4);
+}
+.connect-card h3{
+  font-family:'Fraunces',serif;
+  font-size:20px;font-weight:500;
+  color:var(--cream);margin-bottom:8px;
+}
+.connect-card p{
+  font-size:13px;color:var(--sand);opacity:0.55;
+  margin-bottom:28px;line-height:1.5;
+}
+.input-wrap{position:relative;margin-bottom:16px}
+.input-wrap input{
+  width:100%;padding:14px 18px;
+  background:var(--bark);
+  border:1px solid rgba(168,200,74,0.2);
+  border-radius:10px;
+  color:var(--cream);font-size:13px;
+  font-family:'DM Mono',monospace;
+  outline:none;transition:border-color 0.2s,box-shadow 0.2s;
+}
+.input-wrap input:focus{
+  border-color:var(--lime);
+  box-shadow:0 0 0 3px var(--glow);
+}
+.input-wrap input::placeholder{color:rgba(232,224,200,0.25)}
+.btn-primary{
+  width:100%;padding:14px;
+  background:linear-gradient(135deg,var(--moss),var(--leaf));
+  border:none;border-radius:10px;
+  color:var(--cream);font-size:14px;font-weight:600;
+  font-family:'Instrument Sans',sans-serif;
+  cursor:pointer;letter-spacing:0.3px;
+  transition:all 0.2s;
+}
+.btn-primary:hover{
+  transform:translateY(-1px);
+  box-shadow:0 8px 24px rgba(107,143,53,0.35);
+}
+.btn-primary:active{transform:translateY(0)}
+.connect-hint{
+  margin-top:20px;padding:14px 16px;
+  background:rgba(168,200,74,0.06);
+  border:1px solid rgba(168,200,74,0.12);
+  border-radius:8px;text-align:left;
+}
+.connect-hint p{
+  font-size:11px;color:var(--lime);opacity:0.8;
+  font-family:'DM Mono',monospace;
+  line-height:1.7;margin:0;
+}
+.connect-msg{
+  margin-top:14px;font-size:13px;
+  font-family:'DM Mono',monospace;
+  min-height:20px;transition:all 0.3s;
+}
+.connect-msg.ok{color:var(--healthy)}
+.connect-msg.err{color:#f08080}
+
+/* ══════════════════════════════
+   SECTION 2 — ANALYSE
+══════════════════════════════ */
+#sec-analyse{padding:100px 40px 60px}
+#sec-analyse.active{display:block}
+.page-header{
+  max-width:900px;margin:0 auto 48px;
+}
+.page-header h2{
+  font-family:'Fraunces',serif;
+  font-size:42px;font-weight:300;
+  color:var(--cream);margin-bottom:8px;
+}
+.page-header p{font-size:14px;color:var(--sand);opacity:0.5}
+
+.analyse-grid{
+  max-width:900px;margin:0 auto;
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:20px;
+}
+.card{
+  background:var(--soil);
+  border:1px solid rgba(168,200,74,0.12);
+  border-radius:16px;padding:28px;
+}
+.card.full{grid-column:1/-1}
+.card-title{
+  font-family:'DM Mono',monospace;
+  font-size:10px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--lime);opacity:0.7;margin-bottom:20px;
+}
+.field-group{margin-bottom:18px}
+.field-label{
+  font-size:11px;color:var(--sand);opacity:0.5;
+  margin-bottom:7px;display:block;
+  font-family:'DM Mono',monospace;
+  letter-spacing:0.5px;
+}
+.field-input{
+  width:100%;padding:11px 14px;
+  background:var(--bark);
+  border:1px solid rgba(168,200,74,0.15);
+  border-radius:8px;color:var(--cream);
+  font-size:12px;font-family:'DM Mono',monospace;
+  outline:none;transition:all 0.2s;
+}
+.field-input:focus{
+  border-color:var(--lime);
+  box-shadow:0 0 0 3px var(--glow);
+}
+.field-input::placeholder{color:rgba(232,224,200,0.2)}
+
+/* tabs */
+.tab-row{display:flex;gap:8px;margin-bottom:20px}
+.tab{
+  padding:7px 16px;border-radius:6px;
+  font-size:12px;font-weight:500;cursor:pointer;
+  border:1px solid rgba(168,200,74,0.15);
+  color:var(--sand);opacity:0.5;background:transparent;
+  font-family:'Instrument Sans',sans-serif;
+  transition:all 0.2s;
+}
+.tab.active{
+  background:rgba(168,200,74,0.12);
+  border-color:var(--lime);color:var(--canopy);opacity:1;
+}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+
+/* file upload zone */
+.upload-zone{
+  border:2px dashed rgba(168,200,74,0.2);
+  border-radius:10px;padding:32px;
+  text-align:center;cursor:pointer;
+  transition:all 0.2s;background:rgba(168,200,74,0.03);
+}
+.upload-zone:hover,.upload-zone.dragover{
+  border-color:var(--lime);background:var(--glow);
+}
+.upload-zone p{font-size:13px;color:var(--sand);opacity:0.5}
+.upload-zone span{
+  font-size:11px;color:var(--lime);
+  font-family:'DM Mono',monospace;
+}
+.upload-list{
+  margin-top:12px;font-size:11px;
+  font-family:'DM Mono',monospace;
+  color:var(--lime);text-align:left;
+  max-height:80px;overflow-y:auto;
+}
+
+/* sliders */
+.slider-group{margin-bottom:18px}
+.slider-row{display:flex;align-items:center;gap:14px}
+.slider-label{
+  flex:1;font-size:11px;
+  color:var(--sand);opacity:0.55;
+  font-family:'DM Mono',monospace;
+}
+.slider-val{
+  font-family:'DM Mono',monospace;
+  font-size:13px;font-weight:500;
+  color:var(--canopy);min-width:38px;text-align:right;
+}
+input[type=range]{
+  flex:2;-webkit-appearance:none;
+  height:4px;border-radius:2px;
+  background:var(--bark);outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;
+  border-radius:50%;background:var(--canopy);
+  box-shadow:0 0 8px rgba(200,224,96,0.4);
+  transition:transform 0.15s;
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+
+.threshold-legend{
+  display:flex;gap:12px;margin-top:10px;flex-wrap:wrap;
+}
+.thr-chip{
+  display:flex;align-items:center;gap:6px;
+  padding:4px 10px;border-radius:20px;
+  font-size:10px;font-family:'DM Mono',monospace;
+  border:1px solid rgba(255,255,255,0.1);
+}
+
+/* run button */
+.run-section{
+  grid-column:1/-1;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:20px;flex-wrap:wrap;
+}
+.btn-run{
+  padding:14px 40px;
+  background:linear-gradient(135deg,var(--moss),var(--leaf));
+  border:none;border-radius:10px;
+  color:var(--cream);font-size:15px;font-weight:600;
+  font-family:'Instrument Sans',sans-serif;
+  cursor:pointer;letter-spacing:0.3px;
+  transition:all 0.2s;display:flex;align-items:center;gap:10px;
+}
+.btn-run:hover{
+  transform:translateY(-1px);
+  box-shadow:0 8px 24px rgba(107,143,53,0.4);
+}
+.btn-run:disabled{opacity:0.4;cursor:not-allowed;transform:none;box-shadow:none}
+.run-note{font-size:12px;color:var(--sand);opacity:0.4;font-family:'DM Mono',monospace}
+
+/* progress */
+.progress-wrap{
+  grid-column:1/-1;display:none;
+  background:var(--soil);
+  border:1px solid rgba(168,200,74,0.12);
+  border-radius:16px;padding:24px;
+}
+.progress-wrap.visible{display:block}
+.progress-label{
+  font-size:12px;font-family:'DM Mono',monospace;
+  color:var(--lime);margin-bottom:12px;
+}
+.progress-bar-bg{
+  height:6px;background:var(--bark);
+  border-radius:3px;overflow:hidden;
+}
+.progress-bar-fill{
+  height:100%;background:linear-gradient(90deg,var(--moss),var(--canopy));
+  border-radius:3px;width:0%;
+  transition:width 0.4s ease;
+}
+.progress-tiles{
+  margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;
+}
+.tile-dot{
+  width:10px;height:10px;border-radius:2px;
+  background:var(--bark);transition:background 0.3s;
+}
+.tile-dot.done{background:var(--healthy)}
+.tile-dot.active{background:var(--lime);animation:pulse 0.8s infinite}
+
+/* ══════════════════════════════
+   SECTION 3 — DASHBOARD
+══════════════════════════════ */
+#sec-dashboard{padding:100px 40px 60px}
+#sec-dashboard.active{display:block}
+.dash-grid{
+  max-width:1100px;margin:0 auto;
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:18px;
+}
+
+/* stat cards */
+.stat-card{
+  background:var(--soil);
+  border:1px solid rgba(168,200,74,0.1);
+  border-radius:14px;padding:22px 24px;
+  position:relative;overflow:hidden;
+}
+.stat-card::before{
+  content:'';position:absolute;
+  top:-30px;right:-30px;width:80px;height:80px;
+  border-radius:50%;opacity:0.06;
+}
+.stat-card.total::before{background:var(--canopy)}
+.stat-card.healthy::before{background:var(--healthy)}
+.stat-card.stressed::before{background:var(--stressed)}
+.stat-card.dead::before{background:var(--dead)}
+.stat-num{
+  font-family:'Fraunces',serif;
+  font-size:48px;font-weight:300;line-height:1;
+  margin-bottom:6px;
+}
+.stat-card.total   .stat-num{color:var(--cream)}
+.stat-card.healthy .stat-num{color:var(--healthy)}
+.stat-card.stressed .stat-num{color:var(--stressed)}
+.stat-card.dead    .stat-num{color:var(--dead)}
+.stat-lbl{font-size:11px;color:var(--sand);opacity:0.45;text-transform:uppercase;letter-spacing:1px}
+.stat-pct{
+  position:absolute;bottom:16px;right:20px;
+  font-family:'DM Mono',monospace;
+  font-size:22px;font-weight:500;opacity:0.25;
+}
+
+/* chart card */
+.chart-card{
+  background:var(--soil);
+  border:1px solid rgba(168,200,74,0.1);
+  border-radius:14px;padding:24px;
+  grid-column:span 2;
+}
+.chart-card h4{
+  font-family:'DM Mono',monospace;
+  font-size:10px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--lime);opacity:0.7;margin-bottom:18px;
+}
+
+/* mosaic card */
+.mosaic-card{
+  background:var(--soil);
+  border:1px solid rgba(168,200,74,0.1);
+  border-radius:14px;padding:24px;
+  grid-column:1/-1;
+}
+.mosaic-card h4{
+  font-family:'DM Mono',monospace;
+  font-size:10px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--lime);opacity:0.7;margin-bottom:16px;
+}
+.mosaic-img-wrap{
+  border-radius:10px;overflow:hidden;
+  background:var(--bark);
+  min-height:200px;
+  display:flex;align-items:center;justify-content:center;
+}
+.mosaic-img-wrap img{width:100%;display:block;border-radius:10px}
+.mosaic-placeholder{
+  font-size:13px;color:var(--sand);opacity:0.25;
+  font-family:'DM Mono',monospace;
+}
+.mosaic-legend{
+  display:flex;gap:20px;margin-top:14px;flex-wrap:wrap;
+}
+.legend-item{
+  display:flex;align-items:center;gap:7px;
+  font-size:12px;color:var(--sand);opacity:0.6;
+}
+.legend-dot{
+  width:10px;height:10px;border-radius:2px;flex-shrink:0;
+}
+
+/* tile table */
+.table-card{
+  background:var(--soil);
+  border:1px solid rgba(168,200,74,0.1);
+  border-radius:14px;padding:24px;
+  grid-column:1/-1;
+}
+.table-card h4{
+  font-family:'DM Mono',monospace;
+  font-size:10px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--lime);opacity:0.7;margin-bottom:16px;
+}
+.tile-table{width:100%;border-collapse:collapse}
+.tile-table th{
+  padding:8px 12px;text-align:left;
+  font-size:10px;letter-spacing:1px;text-transform:uppercase;
+  color:var(--sand);opacity:0.4;
+  border-bottom:1px solid rgba(168,200,74,0.1);
+  font-family:'DM Mono',monospace;
+}
+.tile-table td{
+  padding:10px 12px;font-size:12px;
+  border-bottom:1px solid rgba(168,200,74,0.05);
+  font-family:'DM Mono',monospace;
+  color:var(--sand);opacity:0.7;
+}
+.tile-table tr:last-child td{border-bottom:none}
+.tile-table tr:hover td{background:rgba(168,200,74,0.04);opacity:1}
+.td-h{color:var(--healthy)!important;opacity:1!important;font-weight:500}
+.td-s{color:var(--stressed)!important;opacity:1!important;font-weight:500}
+.td-d{color:var(--dead)!important;opacity:1!important;font-weight:500}
+.td-t{color:var(--cream)!important;opacity:1!important;font-weight:600}
+.health-bar{
+  display:flex;height:5px;border-radius:3px;overflow:hidden;
+  width:80px;gap:1px;
+}
+
+/* download */
+.dash-actions{
+  grid-column:1/-1;
+  display:flex;gap:14px;flex-wrap:wrap;
+  align-items:center;justify-content:flex-end;
+}
+.btn-dl{
+  padding:10px 22px;
+  background:var(--bark);
+  border:1px solid rgba(168,200,74,0.2);
+  border-radius:8px;
+  color:var(--canopy);font-size:12px;font-weight:600;
+  font-family:'Instrument Sans',sans-serif;
+  cursor:pointer;text-decoration:none;
+  transition:all 0.2s;display:inline-flex;align-items:center;gap:8px;
+}
+.btn-dl:hover{
+  background:rgba(168,200,74,0.1);
+  border-color:var(--lime);
+}
+.run-time{
+  font-size:11px;font-family:'DM Mono',monospace;
+  color:var(--sand);opacity:0.3;
+}
+
+/* empty state */
+.empty-dash{
+  grid-column:1/-1;
+  text-align:center;padding:80px 20px;
+  color:var(--sand);opacity:0.3;
+}
+.empty-dash p{font-family:'Fraunces',serif;font-size:24px;font-weight:300;margin-bottom:8px}
+.empty-dash span{font-size:13px;font-family:'DM Mono',monospace}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:30px;right:30px;
+  padding:12px 20px;border-radius:10px;
+  font-size:13px;font-family:'DM Mono',monospace;
+  background:var(--soil);border:1px solid rgba(168,200,74,0.2);
+  color:var(--canopy);
+  box-shadow:0 8px 24px rgba(0,0,0,0.4);
+  transform:translateY(20px);opacity:0;
+  transition:all 0.3s;pointer-events:none;z-index:200;
+}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.err{border-color:rgba(200,80,60,0.3);color:#f08080}
+
+/* scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--earth)}
+::-webkit-scrollbar-thumb{background:var(--bark);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav>
+  <div class="nav-logo">Coco<span>Scan</span></div>
+  <div class="nav-links">
+    <a onclick="showSection('connect')" id="nav-connect" class="active">Connect</a>
+    <a onclick="showSection('analyse')" id="nav-analyse">Analyse</a>
+    <a onclick="showSection('dashboard')" id="nav-dashboard">Dashboard</a>
+  </div>
+  <div class="conn-badge" id="conn-badge">
+    <div class="conn-dot"></div>
+    <span id="conn-label">Not Connected</span>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════
+     SECTION 1 — CONNECT
+══════════════════════════════ -->
+<section class="section active" id="sec-connect">
+  <p class="hero-eyebrow">Coconut Health Intelligence Platform</p>
+  <h1 class="hero-title">Scan your<br><em>farm</em> from above</h1>
+  <p class="hero-sub">Mask R-CNN detection · NDVI multispectral analysis · Instant health reports</p>
+
+  <div class="connect-card">
+    <h3>Connect to Colab</h3>
+    <p>Paste the ngrok tunnel URL from your running Colab notebook to begin analysis.</p>
+    <div class="input-wrap">
+      <input type="text" id="ngrok-url" placeholder="https://xxxx-xx-xx-xxx-xx.ngrok-free.app"
+             value="">
+    </div>
+    <button class="btn-primary" onclick="connectColab()">Connect →</button>
+    <p class="connect-msg" id="connect-msg"></p>
+    <div class="connect-hint">
+      <p>
+        💡 In Colab, run the server cell to get your ngrok URL<br>
+        &nbsp;&nbsp;&nbsp;It looks like: https://xxxx.ngrok-free.app<br>
+        &nbsp;&nbsp;&nbsp;Paste it above — no trailing slash needed
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════
+     SECTION 2 — ANALYSE
+══════════════════════════════ -->
+<section class="section" id="sec-analyse">
+  <div class="page-header">
+    <h2>Run Analysis</h2>
+    <p>Configure your input sources and classification thresholds</p>
+  </div>
+
+  <div class="analyse-grid">
+
+    <!-- Input source card -->
+    <div class="card full">
+      <p class="card-title">Input Source</p>
+      <div class="tab-row">
+        <button class="tab active" onclick="switchTab('drive')">Google Drive Paths</button>
+        <button class="tab" onclick="switchTab('upload')">Upload Files</button>
+      </div>
+
+      <!-- Drive paths tab -->
+      <div class="tab-pane active" id="tab-drive">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="field-group">
+            <span class="field-label">RGB Tiles Folder</span>
+            <input class="field-input" id="rgb-path"
+              placeholder="/content/drive/MyDrive/.../rgb">
+          </div>
+          <div class="field-group">
+            <span class="field-label">NDVI Tiles Folder</span>
+            <input class="field-input" id="ndvi-path"
+              placeholder="/content/drive/MyDrive/.../ndvi">
+          </div>
+          <div class="field-group">
+            <span class="field-label">Trained Model (.pth)</span>
+            <input class="field-input" id="model-path"
+              placeholder="/content/drive/MyDrive/output_maskrcnn/model_final.pth">
+          </div>
+          <div class="field-group">
+            <span class="field-label">Output Directory</span>
+            <input class="field-input" id="output-path"
+              value="/content/drive/MyDrive/output_maskrcnn/results">
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload tab -->
+      <div class="tab-pane" id="tab-upload">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div>
+            <span class="field-label">RGB Tile Images</span>
+            <div class="upload-zone" id="rgb-zone"
+                 onclick="document.getElementById('rgb-files').click()"
+                 ondragover="dragOver(event,'rgb-zone')"
+                 ondragleave="dragLeave('rgb-zone')"
+                 ondrop="dropFiles(event,'rgb-files','rgb-zone','rgb-list')">
+              <p>Click or drag RGB tiles here</p>
+              <span>.jpg / .png / .tif accepted</span>
+              <div class="upload-list" id="rgb-list"></div>
+            </div>
+            <input type="file" id="rgb-files" multiple accept=".jpg,.jpeg,.png,.tif,.tiff"
+                   style="display:none" onchange="listFiles(this,'rgb-list')">
+          </div>
+          <div>
+            <span class="field-label">NDVI Tile Images</span>
+            <div class="upload-zone" id="ndvi-zone"
+                 onclick="document.getElementById('ndvi-files').click()"
+                 ondragover="dragOver(event,'ndvi-zone')"
+                 ondragleave="dragLeave('ndvi-zone')"
+                 ondrop="dropFiles(event,'ndvi-files','ndvi-zone','ndvi-list')">
+              <p>Click or drag NDVI tiles here</p>
+              <span>.tif files (paired with RGB)</span>
+              <div class="upload-list" id="ndvi-list"></div>
+            </div>
+            <input type="file" id="ndvi-files" multiple accept=".tif,.tiff"
+                   style="display:none" onchange="listFiles(this,'ndvi-list')">
+          </div>
+          <div style="grid-column:1/-1">
+            <span class="field-label">Trained Model (.pth)</span>
+            <div class="upload-zone" id="model-zone"
+                 onclick="document.getElementById('model-file').click()"
+                 ondragover="dragOver(event,'model-zone')"
+                 ondragleave="dragLeave('model-zone')"
+                 ondrop="dropFiles(event,'model-file','model-zone','model-list')">
+              <p>Click or drag model_final.pth here</p>
+              <span>.pth file</span>
+              <div class="upload-list" id="model-list"></div>
+            </div>
+            <input type="file" id="model-file" accept=".pth"
+                   style="display:none" onchange="listFiles(this,'model-list')">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thresholds card -->
+    <div class="card full">
+      <p class="card-title">Classification Thresholds</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+        <div class="slider-group">
+          <div class="slider-row">
+            <span class="slider-label">Detection Confidence</span>
+            <input type="range" id="sl-conf" min="0.1" max="0.9" step="0.05" value="0.5"
+                   oninput="updateSlider('sl-conf','val-conf')">
+            <span class="slider-val" id="val-conf">0.50</span>
+          </div>
+          <div style="font-size:10px;color:var(--sand);opacity:0.35;margin-top:4px;font-family:'DM Mono',monospace">
+            Lower → catches more trees · Higher → strict detections only
+          </div>
+        </div>
+        <div></div>
+        <div class="slider-group">
+          <div class="slider-row">
+            <span class="slider-label">Healthy threshold (NDVI ≥)</span>
+            <input type="range" id="sl-healthy" min="0.50" max="0.95" step="0.01" value="0.80"
+                   oninput="updateSlider('sl-healthy','val-healthy');updateLegend()">
+            <span class="slider-val" id="val-healthy">0.80</span>
+          </div>
+        </div>
+        <div class="slider-group">
+          <div class="slider-row">
+            <span class="slider-label">Stressed threshold (NDVI ≥)</span>
+            <input type="range" id="sl-stressed" min="0.40" max="0.90" step="0.01" value="0.72"
+                   oninput="updateSlider('sl-stressed','val-stressed');updateLegend()">
+            <span class="slider-val" id="val-stressed">0.72</span>
+          </div>
+        </div>
+        <div style="grid-column:1/-1">
+          <div class="threshold-legend" id="thr-legend">
+            <div class="thr-chip" style="border-color:rgba(122,182,72,0.3);color:var(--healthy)">
+              🟢 Healthy: NDVI ≥ <span id="leg-h">0.80</span>
+            </div>
+            <div class="thr-chip" style="border-color:rgba(232,160,32,0.3);color:var(--stressed)">
+              🟡 Stressed: <span id="leg-s">0.72</span> – <span id="leg-h2">0.80</span>
+            </div>
+            <div class="thr-chip" style="border-color:rgba(200,48,48,0.3);color:var(--dead)">
+              🔴 Dead / Severe: NDVI &lt; <span id="leg-d">0.72</span>
+            </div>
+            <div class="thr-chip" style="border-color:rgba(112,128,128,0.3);color:var(--unknown)">
+              ⬜ Unknown: no NDVI data
+            </div>
+          </div>
+          <div style="font-size:10px;color:var(--sand);opacity:0.3;margin-top:8px;font-family:'DM Mono',monospace">
+            ℹ Your uncalibrated data range: 0.629 – 0.914 · After calibration use: 0.60 / 0.50
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Run -->
+    <div class="run-section">
+      <button class="btn-run" id="run-btn" onclick="runAnalysis()">
+        <span>▶</span> Run Health Classification
+      </button>
+      <span class="run-note">Make sure Colab is connected before running</span>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress-wrap" id="progress-wrap">
+      <p class="progress-label" id="prog-label">Initialising…</p>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="prog-bar"></div>
+      </div>
+      <div class="progress-tiles" id="prog-tiles"></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════
+     SECTION 3 — DASHBOARD
+══════════════════════════════ -->
+<section class="section" id="sec-dashboard">
+  <div class="page-header">
+    <h2>Farm Report</h2>
+    <p id="dash-subtitle">Run an analysis to see results</p>
+  </div>
+
+  <div class="dash-grid" id="dash-grid">
+    <div class="empty-dash">
+      <p>No results yet</p>
+      <span>Run an analysis first →</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── TOAST ── -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let API_BASE    = '';
+let inputMode   = 'drive';   // 'drive' or 'upload'
+let lastResults = null;
+let donutChart  = null;
+
+// ═══════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  document.getElementById('sec-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════
+// CONNECTION
+// ═══════════════════════════════════════════════════
+async function connectColab() {
+  const raw = document.getElementById('ngrok-url').value.trim().replace(/\/$/, '');
+  const msg = document.getElementById('connect-msg');
+  if (!raw) { showToast('Paste your ngrok URL first', true); return; }
+
+  msg.className = 'connect-msg';
+  msg.textContent = 'Connecting…';
+
+  try {
+    const res = await fetch(raw + '/ping', {
+      method: 'GET',
+      headers: { 'ngrok-skip-browser-warning': '1' }
+    });
+    if (res.ok) {
+      API_BASE = raw;
+      setConnected(true);
+      msg.className = 'connect-msg ok';
+      msg.textContent = '✓ Connected to Colab pipeline';
+      showToast('Connected! Ready to analyse.');
+      setTimeout(() => showSection('analyse'), 1200);
+    } else {
+      throw new Error('Server returned ' + res.status);
+    }
+  } catch(e) {
+    msg.className = 'connect-msg err';
+    msg.textContent = '✗ Could not reach Colab: ' + e.message;
+  }
+}
+
+function setConnected(ok) {
+  const badge = document.getElementById('conn-badge');
+  const lbl   = document.getElementById('conn-label');
+  badge.className = 'conn-badge' + (ok ? ' connected' : '');
+  lbl.textContent = ok ? 'Colab Connected' : 'Not Connected';
+}
+
+// ═══════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════
+function switchTab(mode) {
+  inputMode = mode;
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    t.classList.toggle('active', (i===0 && mode==='drive') || (i===1 && mode==='upload'));
+  });
+  document.getElementById('tab-drive').classList.toggle('active', mode==='drive');
+  document.getElementById('tab-upload').classList.toggle('active', mode==='upload');
+}
+
+// ═══════════════════════════════════════════════════
+// SLIDERS
+// ═══════════════════════════════════════════════════
+function updateSlider(id, valId) {
+  document.getElementById(valId).textContent =
+    parseFloat(document.getElementById(id).value).toFixed(2);
+}
+function updateLegend() {
+  const h = parseFloat(document.getElementById('sl-healthy').value).toFixed(2);
+  const s = parseFloat(document.getElementById('sl-stressed').value).toFixed(2);
+  ['leg-h','leg-h2'].forEach(id => document.getElementById(id).textContent = h);
+  ['leg-s','leg-d'].forEach(id => document.getElementById(id).textContent = s);
+}
+
+// ═══════════════════════════════════════════════════
+// FILE UPLOAD HELPERS
+// ═══════════════════════════════════════════════════
+function listFiles(input, listId) {
+  const el = document.getElementById(listId);
+  const names = Array.from(input.files).map(f => '✓ ' + f.name).join('<br>');
+  el.innerHTML = names;
+}
+function dragOver(e, zoneId) {
+  e.preventDefault();
+  document.getElementById(zoneId).classList.add('dragover');
+}
+function dragLeave(zoneId) {
+  document.getElementById(zoneId).classList.remove('dragover');
+}
+function dropFiles(e, inputId, zoneId, listId) {
+  e.preventDefault();
+  dragLeave(zoneId);
+  const input = document.getElementById(inputId);
+  const dt    = new DataTransfer();
+  Array.from(e.dataTransfer.files).forEach(f => dt.items.add(f));
+  input.files = dt.files;
+  listFiles(input, listId);
+}
+
+// ═══════════════════════════════════════════════════
+// RUN ANALYSIS
+// ═══════════════════════════════════════════════════
+async function runAnalysis() {
+  if (!API_BASE) {
+    showToast('Connect to Colab first!', true);
+    showSection('connect');
+    return;
+  }
+
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true;
+
+  const progWrap = document.getElementById('progress-wrap');
+  progWrap.classList.add('visible');
+  setProgress(0, 'Preparing request…');
+
+  try {
+    let response;
+
+    if (inputMode === 'drive') {
+      // ── Drive paths mode ─────────────────────────
+      const payload = {
+        mode        : 'drive',
+        rgb_dir     : document.getElementById('rgb-path').value.trim().replace(/['"]/g,''),
+        ndvi_dir    : document.getElementById('ndvi-path').value.trim().replace(/['"]/g,''),
+        model_path  : document.getElementById('model-path').value.trim().replace(/['"]/g,''),
+        output_dir  : document.getElementById('output-path').value.trim().replace(/['"]/g,''),
+        conf        : parseFloat(document.getElementById('sl-conf').value),
+        thr_healthy : parseFloat(document.getElementById('sl-healthy').value),
+        thr_stressed: parseFloat(document.getElementById('sl-stressed').value),
+      };
+      setProgress(10, 'Sending paths to Colab…');
+      response = await fetch(API_BASE + '/analyse', {
+        method : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': '1'
+        },
+        body: JSON.stringify(payload)
+      });
+
+    } else {
+      // ── File upload mode ─────────────────────────
+      const fd = new FormData();
+      fd.append('mode',         'upload');
+      fd.append('conf',         document.getElementById('sl-conf').value);
+      fd.append('thr_healthy',  document.getElementById('sl-healthy').value);
+      fd.append('thr_stressed', document.getElementById('sl-stressed').value);
+
+      const rgbFiles   = document.getElementById('rgb-files').files;
+      const ndviFiles  = document.getElementById('ndvi-files').files;
+      const modelFiles = document.getElementById('model-file').files;
+
+      if (!rgbFiles.length || !modelFiles.length) {
+        showToast('Upload RGB tiles and model file first', true);
+        btn.disabled = false;
+        return;
+      }
+      Array.from(rgbFiles).forEach(f  => fd.append('rgb_files',  f));
+      Array.from(ndviFiles).forEach(f => fd.append('ndvi_files', f));
+      fd.append('model_file', modelFiles[0]);
+
+      setProgress(10, 'Uploading files to Colab…');
+      response = await fetch(API_BASE + '/analyse', {
+        method : 'POST',
+        headers: { 'ngrok-skip-browser-warning': '1' },
+        body   : fd
+      });
+    }
+
+    // ── Poll for progress ────────────────────────────
+    setProgress(20, 'Loading model…');
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+          const msg = JSON.parse(line);
+          if (msg.type === 'progress') {
+            setProgress(msg.pct, msg.msg);
+            updateTileDots(msg.done_tiles, msg.total_tiles);
+          } else if (msg.type === 'result') {
+            handleResults(msg.data);
+          } else if (msg.type === 'error') {
+            throw new Error(msg.msg);
+          }
+        } catch(e) { /* non-JSON line */ }
+      }
+    }
+
+  } catch(err) {
+    showToast('Error: ' + err.message, true);
+    setProgress(0, 'Failed — ' + err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function setProgress(pct, msg) {
+  document.getElementById('prog-bar').style.width   = pct + '%';
+  document.getElementById('prog-label').textContent = msg;
+}
+
+function updateTileDots(done, total) {
+  const wrap = document.getElementById('prog-tiles');
+  if (wrap.children.length !== total) {
+    wrap.innerHTML = '';
+    for (let i = 0; i < total; i++) {
+      const d = document.createElement('div');
+      d.className = 'tile-dot';
+      d.id = 'tdot-' + i;
+      wrap.appendChild(d);
+    }
+  }
+  for (let i = 0; i < total; i++) {
+    const dot = document.getElementById('tdot-' + i);
+    if (!dot) continue;
+    if (i < done)  dot.className = 'tile-dot done';
+    else if (i === done) dot.className = 'tile-dot active';
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// RESULTS HANDLER
+// ═══════════════════════════════════════════════════
+function handleResults(data) {
+  lastResults = data;
+  setProgress(100, 'Done!');
+  buildDashboard(data);
+  showSection('dashboard');
+  showToast('Analysis complete — ' + data.total + ' trees found');
+}
+
+function buildDashboard(data) {
+  const grid = document.getElementById('dash-grid');
+  const ts   = new Date().toLocaleString();
+  document.getElementById('dash-subtitle').textContent =
+    data.total + ' trees analysed · ' + ts;
+
+  const hPct = data.total ? Math.round(100*data.healthy/data.total) : 0;
+  const sPct = data.total ? Math.round(100*data.stressed/data.total) : 0;
+  const dPct = data.total ? Math.round(100*data.dead/data.total) : 0;
+
+  // ── Mosaic image ─────────────────────────────────
+  const mosaicHTML = data.mosaic_b64
+    ? `<img src="data:image/jpeg;base64,${data.mosaic_b64}" alt="Farm mosaic">`
+    : `<div class="mosaic-placeholder">Mosaic not available</div>`;
+
+  // ── Tile table rows ──────────────────────────────
+  let tableRows = '';
+  (data.tiles || []).forEach(t => {
+    const tot = (t.healthy||0)+(t.stressed||0)+(t.dead||0)+(t.unknown||0);
+    const hp  = tot ? Math.round(100*(t.healthy||0)/tot) : 0;
+    const sp  = tot ? Math.round(100*(t.stressed||0)/tot) : 0;
+    const dp  = tot ? Math.round(100*(t.dead||0)/tot) : 0;
+    tableRows += `
+    <tr>
+      <td>${t.name}</td>
+      <td class="td-h">${t.healthy||0}</td>
+      <td class="td-s">${t.stressed||0}</td>
+      <td class="td-d">${t.dead||0}</td>
+      <td style="color:var(--unknown)">${t.unknown||0}</td>
+      <td class="td-t">${tot}</td>
+      <td>
+        <div class="health-bar">
+          <div style="width:${hp}%;background:var(--healthy)"></div>
+          <div style="width:${sp}%;background:var(--stressed)"></div>
+          <div style="width:${dp}%;background:var(--dead)"></div>
+        </div>
+      </td>
+    </tr>`;
+  });
+
+  // ── CSV download ─────────────────────────────────
+  const csvB64  = data.csv_b64 || '';
+  const dlAttrs = csvB64
+    ? `href="data:text/csv;base64,${csvB64}" download="health_report.csv"`
+    : `href="#" onclick="showToast('CSV not available',true);return false"`;
+
+  grid.innerHTML = `
+    <!-- Stat cards -->
+    <div class="stat-card total">
+      <p class="stat-num">${data.total}</p>
+      <p class="stat-lbl">Total Trees</p>
+    </div>
+    <div class="stat-card healthy">
+      <p class="stat-num">${data.healthy||0}</p>
+      <p class="stat-lbl">Healthy</p>
+      <span class="stat-pct">${hPct}%</span>
+    </div>
+    <div class="stat-card stressed">
+      <p class="stat-num">${data.stressed||0}</p>
+      <p class="stat-lbl">Stressed</p>
+      <span class="stat-pct">${sPct}%</span>
+    </div>
+    <div class="stat-card dead">
+      <p class="stat-num">${data.dead||0}</p>
+      <p class="stat-lbl">Dead / Severe</p>
+      <span class="stat-pct">${dPct}%</span>
+    </div>
+
+    <!-- Donut chart -->
+    <div class="chart-card">
+      <h4>Health Distribution</h4>
+      <canvas id="donut-canvas" height="220"></canvas>
+    </div>
+
+    <!-- NDVI bar chart -->
+    <div class="chart-card">
+      <h4>NDVI Distribution by Category</h4>
+      <canvas id="ndvi-canvas" height="220"></canvas>
+    </div>
+
+    <!-- Mosaic -->
+    <div class="mosaic-card">
+      <h4>Farm Mosaic — Health Overlay</h4>
+      <div class="mosaic-img-wrap">${mosaicHTML}</div>
+      <div class="mosaic-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--healthy)"></div>Healthy</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--stressed)"></div>Stressed</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--dead)"></div>Dead / Severe</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--unknown)"></div>Unknown (no NDVI)</div>
+      </div>
+    </div>
+
+    <!-- Tile table -->
+    <div class="table-card">
+      <h4>Per-Tile Breakdown</h4>
+      <table class="tile-table">
+        <thead>
+          <tr>
+            <th>Tile</th><th>Healthy</th><th>Stressed</th>
+            <th>Dead</th><th>Unknown</th><th>Total</th><th>Split</th>
+          </tr>
+        </thead>
+        <tbody>${tableRows || '<tr><td colspan="7" style="opacity:0.3;text-align:center;padding:20px">No tile data</td></tr>'}</tbody>
+      </table>
+    </div>
+
+    <!-- Actions -->
+    <div class="dash-actions">
+      <span class="run-time">Generated ${ts}</span>
+      <a class="btn-dl" ${dlAttrs}>⬇ Download CSV</a>
+      <button class="btn-dl" onclick="showSection('analyse')">↩ Run Again</button>
+    </div>`;
+
+  // ── Render donut ─────────────────────────────────
+  setTimeout(() => {
+    const ctx1 = document.getElementById('donut-canvas');
+    if (ctx1) {
+      if (donutChart) donutChart.destroy();
+      donutChart = new Chart(ctx1, {
+        type: 'doughnut',
+        data: {
+          labels: ['Healthy','Stressed','Dead','Unknown'],
+          datasets: [{
+            data: [data.healthy||0, data.stressed||0, data.dead||0, data.unknown||0],
+            backgroundColor: ['#7ab648','#e8a020','#c83030','#708080'],
+            borderColor: '#2a2a1a', borderWidth: 3,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          cutout:'65%', responsive:true, maintainAspectRatio:false,
+          plugins:{
+            legend:{ position:'bottom', labels:{ color:'#c8c0a8', font:{size:11,family:'DM Mono'}, padding:14 }},
+            tooltip:{ callbacks:{ label: ctx => ` ${ctx.label}: ${ctx.parsed} trees` }}
+          }
+        }
+      });
+    }
+
+    // ── NDVI bar chart ────────────────────────────
+    const ctx2 = document.getElementById('ndvi-canvas');
+    if (ctx2 && data.ndvi_bins) {
+      new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: data.ndvi_bins.labels,
+          datasets: [{
+            label: 'Trees',
+            data : data.ndvi_bins.counts,
+            backgroundColor: data.ndvi_bins.colors || '#6b8f35',
+            borderRadius: 4, borderSkipped: false
+          }]
+        },
+        options: {
+          responsive:true, maintainAspectRatio:false,
+          plugins:{ legend:{ display:false }},
+          scales:{
+            x:{ ticks:{ color:'#9ca3af', font:{size:10,family:'DM Mono'} }, grid:{ color:'rgba(255,255,255,0.04)' }},
+            y:{ ticks:{ color:'#9ca3af', font:{size:10,family:'DM Mono'} }, grid:{ color:'rgba(255,255,255,0.04)' }}
+          }
+        }
+      });
+    }
+  }, 100);
+}
+
+// ═══════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg, isErr=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className   = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+</script>
+</body>
+</html>
